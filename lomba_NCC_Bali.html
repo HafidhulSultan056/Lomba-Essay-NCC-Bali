@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NeuroLink.ID - Dashboard BCI</title>
+    <style>
+        :root {
+            --bg-color: #f4f7f6;
+            --text-color: #2c3e50;
+            --card-bg: #ffffff;
+            --accent-color: #3498db;
+            --danger-color: #e74c3c;
+            --success-color: #2ecc71;
+            --warning-color: #f1c40f;
+            --border-radius: 12px;
+        }
+
+        /* Mode Kontras Tinggi / Mode Gelap Biru */
+        .high-contrast {
+            --bg-color: #0b1120; /* Biru navy sangat gelap untuk latar belakang */
+            --text-color: #e0f2fe; /* Biru muda pucat/putih es untuk teks agar kontras */
+            --card-bg: #1e293b; /* Biru keabu-abuan untuk latar kartu agar pop-up */
+            --accent-color: #38bdf8; /* Biru neon terang untuk aksen */
+            --danger-color: #ef4444; /* Merah tetap dipertahankan untuk status darurat/sakit */
+            --success-color: #22c55e; /* Hijau tetap untuk status aman/terhubung */
+            --warning-color: #f59e0b; /* Oranye untuk peringatan (seperti lapar) */
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            margin: 0;
+            padding: 20px;
+            transition: all 0.3s ease;
+        }
+
+        header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 20px;
+            border-bottom: 2px solid var(--text-color);
+            margin-bottom: 30px;
+        }
+
+        .status-badge {
+            background-color: var(--success-color);
+            color: #000;
+            padding: 8px 16px;
+            border-radius: 20px;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .status-badge.disconnected {
+            background-color: var(--danger-color);
+            color: white;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            background-color: #000;
+            border-radius: 50%;
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(0.95); opacity: 0.5; }
+            50% { transform: scale(1.2); opacity: 1; }
+            100% { transform: scale(0.95); opacity: 0.5; }
+        }
+
+        button {
+            cursor: pointer;
+            border: none;
+            border-radius: var(--border-radius);
+            font-weight: bold;
+            transition: transform 0.1s, opacity 0.2s;
+        }
+
+        button:active {
+            transform: scale(0.98);
+        }
+
+        .toggle-btn {
+            background-color: var(--text-color);
+            color: var(--bg-color);
+            padding: 10px 20px;
+            font-size: 1rem;
+        }
+
+        .main-display {
+            background-color: var(--card-bg);
+            border: 3px solid var(--text-color);
+            border-radius: var(--border-radius);
+            padding: 40px;
+            text-align: center;
+            margin-bottom: 30px;
+            min-height: 150px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+
+        #output-text {
+            font-size: 3rem;
+            font-weight: 800;
+            margin: 0;
+            text-transform: uppercase;
+        }
+
+        .confidence-score {
+            font-size: 1.2rem;
+            margin-top: 15px;
+            opacity: 0.8;
+        }
+
+        .grid-container {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+        }
+
+        .card {
+            background-color: var(--card-bg);
+            border: 3px solid var(--text-color);
+            padding: 30px 20px;
+            font-size: 1.5rem;
+            text-align: center;
+            color: var(--text-color);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .card:hover {
+            opacity: 0.9;
+        }
+
+        .icon {
+            font-size: 3rem;
+        }
+
+        /* Spesifik Warna Kartu */
+        .card.sakit { border-color: var(--danger-color); }
+        .card.haus { border-color: var(--accent-color); }
+        .card.lapar { border-color: var(--warning-color); }
+        .card.posisi { border-color: var(--success-color); }
+
+    </style>
+</head>
+<body>
+
+    <header>
+        <div>
+            <h1 style="margin: 0;">NeuroLink.ID</h1>
+            <p style="margin: 5px 0 0 0; opacity: 0.8;">Real-Time BCI Dashboard</p>
+        </div>
+        <div style="display: flex; gap: 15px; align-items: center;">
+            <div class="status-badge" id="connection-status">
+                <div class="status-dot"></div>
+                EEG Terhubung
+            </div>
+            <button class="toggle-btn" onclick="toggleTheme()">Mode Kontras Tinggi</button>
+        </div>
+    </header>
+
+    <main>
+        <section class="main-display">
+            <p style="margin-top: 0; opacity: 0.7; font-size: 1.2rem;">Terjemahan Pikiran Terkini:</p>
+            <p id="output-text">MENUNGGU SINYAL...</p>
+            <p class="confidence-score" id="confidence-score">Akurasi AI: --%</p>
+        </section>
+
+        <h2 style="margin-bottom: 20px;">Kartu Kosakata Darurat</h2>
+        
+        <section class="grid-container">
+            <button class="card sakit" onclick="triggerTranslation('SAYA MERASA SAKIT', 95)">
+                <span class="icon">🚑</span>
+                Sakit
+            </button>
+            <button class="card haus" onclick="triggerTranslation('SAYA HAUS', 92)">
+                <span class="icon">💧</span>
+                Haus
+            </button>
+            <button class="card lapar" onclick="triggerTranslation('SAYA LAPAR', 89)">
+                <span class="icon">🍲</span>
+                Lapar
+            </button>
+            <button class="card posisi" onclick="triggerTranslation('UBAH POSISI TIDUR', 88)">
+                <span class="icon">🛏️</span>
+                Posisi Tidak Nyaman
+            </button>
+        </section>
+    </main>
+
+    <script>
+        // Inisialisasi Web Speech API (Text-to-Speech)
+        const synth = window.speechSynthesis;
+
+        function speak(text) {
+            if (synth.speaking) {
+                console.error('SpeechSynthesis.speaking');
+                return;
+            }
+            if (text !== '') {
+                const utterThis = new SpeechSynthesisUtterance(text);
+                // Setelan bahasa Indonesia
+                utterThis.lang = 'id-ID';
+                utterThis.rate = 0.9; // Sedikit lebih lambat agar jelas
+                utterThis.pitch = 1;
+                synth.speak(utterThis);
+            }
+        }
+
+        // Fungsi Simulasi Menerima Data (Mock WebSocket & Safety Threshold)
+        function triggerTranslation(text, confidence) {
+            const outputElement = document.getElementById('output-text');
+            const confidenceElement = document.getElementById('confidence-score');
+            
+            // Implementasi logika Safety Threshold (Subbab 2.3)
+            if (confidence >= 85) {
+                outputElement.innerText = text;
+                outputElement.style.color = "var(--text-color)";
+                confidenceElement.innerText = `Akurasi AI: ${confidence}%`;
+                
+                // Panggil fitur TTS secara otomatis
+                speak(text);
+            } else {
+                outputElement.innerText = "[SINYAL TIDAK JELAS]";
+                outputElement.style.color = "var(--danger-color)";
+                confidenceElement.innerText = `Akurasi AI: ${confidence}% (Ditolak)`;
+            }
+        }
+
+        // Fungsi Toggle Mode Kontras Tinggi
+        function toggleTheme() {
+            document.body.classList.toggle('high-contrast');
+        }
+
+        // Simulasi koneksi terputus acak untuk demonstrasi
+        setInterval(() => {
+            const status = document.getElementById('connection-status');
+            const dot = status.querySelector('.status-dot');
+            if(Math.random() > 0.95) {
+                status.classList.add('disconnected');
+                status.innerHTML = '<div class="status-dot" style="background: white; animation: none;"></div>Koneksi Terputus';
+                setTimeout(() => {
+                    status.classList.remove('disconnected');
+                    status.innerHTML = '<div class="status-dot"></div>EEG Terhubung';
+                }, 3000);
+            }
+        }, 5000);
+    </script>
+</body>
+</html>
